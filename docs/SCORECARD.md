@@ -20,7 +20,7 @@ revision.
 | --- | --- |
 | Typecheck | Passed (`npm run typecheck`) |
 | ESLint | Passed with zero warnings (`npm run lint`) |
-| Tests and coverage | Passed: 114 tests; 93.81% statements, 86.44% branches, 92.85% functions, 95.74% lines |
+| Tests and coverage | Passed: 117 tests; 93.93% statements, 87.05% branches, 92.92% functions, 95.82% lines |
 | Production build | Passed (`npm run build`) |
 | Dependency audit | Passed: 0 vulnerabilities (`npm audit --audit-level=high`) |
 | Secret pattern scan | Passed: no credential-pattern matches in source, tests, or `.env.example` |

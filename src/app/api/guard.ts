@@ -23,7 +23,12 @@ export async function guardSession(request: Request): Promise<GuardResult> {
       ),
     };
   }
-  if (!originAllowed(request.headers.get("origin"), request.headers.get("host"))) {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+  if (!originAllowed(origin, host, {
+    allowLoopbackAliases: process.env.NODE_ENV === "development",
+    expectedProtocol: new URL(request.url).protocol,
+  })) {
     return {
       ok: false,
       response: NextResponse.json(

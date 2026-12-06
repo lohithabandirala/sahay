@@ -253,14 +253,16 @@ is lost on restart" notice. A durable repository is out of scope.
 - Login: `POST /api/login` compares the passcode with `timingSafeEqual`; rate-limited;
   generic failure message.
 - CSRF: hidden field must equal the `csrf` claim in the session; checked on every
-  mutating route. Origin/Host check as a second gate.
+  mutating route. Origin/Host is checked too; opaque (`null`) origins rely on the
+  session-bound CSRF token.
 - Rate limit: fixed-window per IP + route in memory.
 - Upload: max image 8 MB, audio 20 MB, and multipart body about 28 MB plus bounded
   form overhead; reject missing/invalid/oversized `Content-Length` before parsing.
   Per-file allowed MIME and magic-byte checks still apply after parsing; reject
   SVG/HTML/archives; no filename trust.
-- Headers: CSP (`default-src 'self'`, no `unsafe-eval`, no third-party scripts),
-  HSTS, nosniff, frame-ancestors none, referrer-policy, permissions-policy.
+- Headers: CSP (`default-src 'self'`, no `unsafe-eval` in production, no
+  third-party scripts), HSTS, nosniff, frame-ancestors none, referrer-policy,
+  permissions-policy.
 - Output: React text nodes only; no `dangerouslySetInnerHTML` anywhere.
 - Logs: incident id, outcome code, latency, tokens. No content, location or contact.
 

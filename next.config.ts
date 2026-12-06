@@ -1,24 +1,31 @@
 import type { NextConfig } from "next";
 
-// CSP note: Next.js App Router serves inline bootstrap scripts, so script-src
-// cannot drop 'unsafe-inline' without a nonce pipeline. The app never injects
-// HTML from user or model output, and no third-party scripts are allowed.
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "media-src 'self' blob:",
-  "font-src 'self' data:",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "base-uri 'none'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join("; ");
+// Next.js App Router needs inline bootstrap scripts, and React's development
+// runtime also uses eval. Keep unsafe-eval out of production CSP.
+export function createContentSecurityPolicy(isDevelopment: boolean): string {
+  const scriptSources = ["'self'", "'unsafe-inline'"];
+  if (isDevelopment) scriptSources.push("'unsafe-eval'");
+
+  return [
+    "default-src 'self'",
+    `script-src ${scriptSources.join(" ")}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
 
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: contentSecurityPolicy },
+  {
+    key: "Content-Security-Policy",
+    value: createContentSecurityPolicy(process.env.NODE_ENV !== "production"),
+  },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "no-referrer" },

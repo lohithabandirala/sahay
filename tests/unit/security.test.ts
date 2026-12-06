@@ -68,10 +68,37 @@ describe("CSRF and origin checks", () => {
 
   it("accepts same-origin requests only", () => {
     expect(originAllowed(null, "example.test")).toBe(true);
+    expect(originAllowed("null", "example.test")).toBe(true);
     expect(originAllowed("https://example.test", "example.test")).toBe(true);
     expect(originAllowed("https://evil.test", "example.test")).toBe(false);
     expect(originAllowed("not a url", "example.test")).toBe(false);
     expect(originAllowed("https://example.test", null)).toBe(false);
+  });
+
+  it("allows localhost loopback aliases only in development", () => {
+    expect(
+      originAllowed("http://127.0.0.1:3000", "localhost:3000", {
+        allowLoopbackAliases: true,
+        expectedProtocol: "http:",
+      }),
+    ).toBe(true);
+    expect(
+      originAllowed("http://127.0.0.1:3001", "localhost:3000", {
+        allowLoopbackAliases: true,
+        expectedProtocol: "http:",
+      }),
+    ).toBe(false);
+    expect(
+      originAllowed("http://127.0.0.1:3000", "localhost:3000", {
+        expectedProtocol: "http:",
+      }),
+    ).toBe(false);
+    expect(
+      originAllowed("https://localhost:3000", "localhost:3000", {
+        allowLoopbackAliases: true,
+        expectedProtocol: "http:",
+      }),
+    ).toBe(false);
   });
 });
 

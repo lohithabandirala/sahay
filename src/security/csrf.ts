@@ -10,15 +10,43 @@ export function csrfMatches(expected: string, provided: string | null): boolean 
 }
 
 /**
- * Same-origin gate for mutating requests. Browsers send Origin; a request with
- * no Origin is accepted only when it is not a cross-site form post (tests and
- * server-to-server calls). The CSRF token remains the primary check.
+ * Same-origin gate for mutating requests. Opaque (`null`) and absent origins
+ * defer to the session-bound CSRF check, which every mutating route requires.
  */
-export function originAllowed(origin: string | null, host: string | null): boolean {
-  if (!origin) return true;
+export function originAllowed(
+  origin: string | null,
+  host: string | null,
+  policy: { allowLoopbackAliases?: boolean; expectedProtocol?: string } = {},
+): boolean {
+  if (!origin || origin === "null") return true;
   if (!host) return false;
   try {
-    return new URL(origin).host === host;
+    const originUrl = new URL(origin);
+    if (policy.expectedProtocol && originUrl.protocol !== policy.expectedProtocol) {
+      return false;
+    }
+
+    const hostUrl = new URL(`${originUrl.protocol}//${host}`);
+    if (hostUrl.host === originUrl.host) return true;
+    if (!policy.allowLoopbackAliases || hostUrl.host !== host.toLowerCase()) {
+      return false;
+    }
+
+    const isLoopback = (hostname: string) => {
+      const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+      return (
+        normalized === "localhost" ||
+        normalized.endsWith(".localhost") ||
+        normalized === "::1" ||
+        normalized.startsWith("127.")
+      );
+    };
+
+    return (
+      originUrl.port === hostUrl.port &&
+      isLoopback(originUrl.hostname) &&
+      isLoopback(hostUrl.hostname)
+    );
   } catch {
     return false;
   }
