@@ -5,6 +5,7 @@ export type VerificationStatus =
   | "PARTIALLY_VERIFIED"
   | "VERIFIED"
   | "CONFLICTING"
+  | "NOT_SELECTED"
   | "UNKNOWN";
 
 export type Uncertainty = "LOW" | "MEDIUM" | "HIGH" | "UNKNOWN";

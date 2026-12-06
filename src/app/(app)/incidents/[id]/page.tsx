@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSession } from "@/app/session";
 import { IncidentView } from "@/components/IncidentView";
-import { verifyAuditChain } from "@/domain/audit";
+import { verifyAuditChain } from "@/infrastructure/audit-chain";
 import { getIncidentView } from "@/services/incidents";
 
 export const dynamic = "force-dynamic";

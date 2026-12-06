@@ -50,6 +50,7 @@ const VERIFICATION: Record<
   PARTIALLY_VERIFIED: { label: "Partly verified", tone: "info" },
   VERIFIED: { label: "Verified by operator", tone: "success" },
   CONFLICTING: { label: "Conflicting sources", tone: "danger" },
+  NOT_SELECTED: { label: "Not selected by operator", tone: "neutral" },
   UNKNOWN: { label: "Not known", tone: "neutral" },
 };
 

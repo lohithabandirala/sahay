@@ -61,7 +61,8 @@ at large.
 Every fact has: `value`, `source modality`, `source reference`, `evidence excerpt`
 and optional timestamp, `verification status`, `verification source`, `uncertainty`.
 
-Statuses: `UNVERIFIED`, `PARTIALLY_VERIFIED`, `VERIFIED`, `CONFLICTING`, `UNKNOWN`.
+Statuses: `UNVERIFIED`, `PARTIALLY_VERIFIED`, `VERIFIED`, `CONFLICTING`,
+`NOT_SELECTED`, `UNKNOWN`.
 
 Rules:
 
@@ -71,6 +72,8 @@ Rules:
 - `VERIFIED` requires an operator confirmation with a reason, recorded in the audit
   log. It still means "a human checked this", not "objective truth".
 - `CONFLICTING` keeps all values and sources; nothing is averaged away.
+- `NOT_SELECTED` keeps a value and its evidence after an operator chooses another
+  conflicting value; the reconciliation reason is audited.
 - `UNKNOWN` means not stated, not "probably fine".
 
 ## 6. Response plan and actions
@@ -104,7 +107,9 @@ COMPLETED | FAILED`, with `CANCELLED` reachable before completion. Rules:
    verifies them, builds a plan, and drafts actions.
 4. Review screen shows: summary with a "model-generated" label, facts grouped by
    field, evidence quotes, conflict warnings, plan steps, and action cards.
-5. Operator confirms a fact only if they checked the source; reason is required.
+5. Operator confirms a fact only if they checked the source; reason is required. For
+   conflicting facts, the operator chooses the value to keep and supplies a
+   reconciliation reason. The other value remains visible as `NOT_SELECTED`.
 6. Operator approves an action with a reason, then executes it. The result says
    `SIMULATED: no real message was sent`.
 7. Audit panel lists every transition with actor and time.

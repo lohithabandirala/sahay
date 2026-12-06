@@ -1,4 +1,3 @@
-import { newId } from "@/utils/ids";
 import type {
   ExtractionInput,
   ExtractionResult,
@@ -31,12 +30,17 @@ export function sourcesFromInput(input: ExtractionInput): Source[] {
     sources.push({ id: SOURCE_IDS.audio, modality: "AUDIO", label: "Voice note" });
   }
   if (input.location) {
-    const place = input.location.placeName ? ` (${input.location.placeName})` : "";
+    const coordinates =
+      input.location.latitude !== undefined && input.location.longitude !== undefined
+        ? `${input.location.latitude.toFixed(5)}, ${input.location.longitude.toFixed(5)}`
+        : undefined;
     sources.push({
       id: SOURCE_IDS.location,
       modality: "LOCATION",
       label: "Device location",
-      text: `${input.location.latitude.toFixed(5)}, ${input.location.longitude.toFixed(5)}${place}`,
+      text: [coordinates, input.location.placeName]
+        .filter((part): part is string => Boolean(part))
+        .join(" — "),
     });
   }
   return sources;
@@ -63,7 +67,7 @@ export function buildIncident(params: BuildIncidentParams): Incident {
   }
 
   const sourceById = new Map(sources.map((source) => [source.id, source]));
-  const facts: Fact[] = params.result.extraction.facts.map((extracted) => {
+  const facts: Fact[] = params.result.extraction.facts.map((extracted, index) => {
     const source = sourceById.get(extracted.sourceId);
     if (!source) {
       throw new ExtractionRejected(
@@ -71,7 +75,7 @@ export function buildIncident(params: BuildIncidentParams): Incident {
       );
     }
     return {
-      id: newId("fact"),
+      id: `${params.id}_fact_${index + 1}`,
       field: extracted.field,
       value: extracted.value.trim(),
       sourceId: source.id,
@@ -85,7 +89,7 @@ export function buildIncident(params: BuildIncidentParams): Incident {
 
   if (!facts.some((fact) => fact.field === "location")) {
     facts.push({
-      id: newId("fact"),
+      id: `${params.id}_fact_${facts.length + 1}`,
       field: "location",
       value: "Not stated in the report",
       sourceId: SOURCE_IDS.text,

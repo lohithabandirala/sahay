@@ -6,7 +6,8 @@ import {
   createActionDraft,
   transitionAction,
 } from "@/domain/action-machine";
-import { createAuditEvent, GENESIS_HASH, verifyAuditChain } from "@/domain/audit";
+import { distinctNormalized, excerptGrounded, normalizeForCompare } from "@/domain/evidence";
+import { createAuditEvent, GENESIS_HASH, verifyAuditChain } from "@/infrastructure/audit-chain";
 import { actionableSteps, buildPlan } from "@/domain/policy";
 import type { Action, ActionStatus, Source } from "@/domain/types";
 import {
@@ -16,12 +17,7 @@ import {
   statusLabel,
   verifyFacts,
 } from "@/domain/verification";
-import {
-  distinctNormalized,
-  excerptGrounded,
-  normalizeForCompare,
-  truncate,
-} from "@/utils/text";
+import { truncate } from "@/utils/text";
 import { FLOOD_TEXT, makeFact } from "../fixtures/build";
 
 const TEXT_SOURCE: Source = {
@@ -133,6 +129,7 @@ describe("verification", () => {
     expect(statusLabel("VERIFIED")).toContain("Verified");
     expect(statusLabel("PARTIALLY_VERIFIED")).toContain("Partly");
     expect(statusLabel("CONFLICTING")).toContain("Conflicting");
+    expect(statusLabel("NOT_SELECTED")).toContain("Not selected");
     expect(statusLabel("UNKNOWN")).toContain("Not known");
     expect(statusLabel("UNVERIFIED")).toContain("Unverified");
   });

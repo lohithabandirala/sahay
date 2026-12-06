@@ -8,15 +8,33 @@ import {
 import { intakeSchema } from "@/domain/schema";
 
 export type ParsedIntake = Omit<ExtractionInput, "requestId">;
+export const MAX_INTAKE_BODY_BYTES = MAX_IMAGE_BYTES + MAX_AUDIO_BYTES + 512 * 1024;
 
 export class IntakeError extends Error {
   constructor(
-    readonly status: 400 | 413 | 415,
+    readonly status: 400 | 411 | 413 | 415,
     message: string,
   ) {
     super(message);
     this.name = "IntakeError";
   }
+}
+
+export function intakeRequestError(contentLength: string | null): IntakeError | null {
+  if (contentLength === null) {
+    return new IntakeError(411, "A content length is required for file uploads.");
+  }
+  if (!/^\d+$/.test(contentLength)) {
+    return new IntakeError(400, "The request size is invalid.");
+  }
+  const bytes = Number(contentLength);
+  if (!Number.isSafeInteger(bytes)) {
+    return new IntakeError(400, "The request size is invalid.");
+  }
+  if (bytes > MAX_INTAKE_BODY_BYTES) {
+    return new IntakeError(413, "The complete upload is larger than the 28 MB limit.");
+  }
+  return null;
 }
 
 interface BlobLike {
@@ -158,7 +176,9 @@ export async function parseIntake(form: FormData): Promise<ParsedIntake> {
     image,
     audio,
     location:
-      fields.data.latitude !== undefined && fields.data.longitude !== undefined
+      fields.data.latitude !== undefined ||
+      fields.data.longitude !== undefined ||
+      fields.data.placeName !== undefined
         ? {
             latitude: fields.data.latitude,
             longitude: fields.data.longitude,

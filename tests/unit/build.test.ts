@@ -24,6 +24,17 @@ describe("incident construction", () => {
     expect(sources.every((source) => !("bytes" in source))).toBe(true);
   });
 
+  it("preserves a place-only location source without inventing coordinates", () => {
+    const sources = sourcesFromInput({
+      requestId: "request-2",
+      text: "Report text long enough to be valid.",
+      location: { placeName: "Ward 4, near the river" },
+    });
+    expect(sources.find((source) => source.id === "device-location")?.text).toBe(
+      "Ward 4, near the river",
+    );
+  });
+
   it("rejects an extraction that cites a source that was never received", () => {
     expect(() =>
       buildIncident({

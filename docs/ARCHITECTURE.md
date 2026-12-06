@@ -101,7 +101,7 @@ docs/
 ```ts
 type VerificationStatus =
   | "UNVERIFIED" | "PARTIALLY_VERIFIED" | "VERIFIED"
-  | "CONFLICTING" | "UNKNOWN";
+  | "CONFLICTING" | "NOT_SELECTED" | "UNKNOWN";
 
 type Modality = "TEXT" | "IMAGE" | "AUDIO" | "LOCATION";
 
@@ -155,8 +155,10 @@ hash = sha256(prevHash + canonicalJson(eventWithoutHash))
 ## 5. Request flow
 
 1. `POST /api/incidents` (multipart/form-data).
-2. Auth + CSRF + rate limit + content-length check.
-3. `features/intake` parses fields, enforces size/MIME/magic bytes, builds sources.
+2. Session and origin checks, content-length cap, and rate limit run before multipart
+   parsing. After parsing the bounded form, the hidden CSRF token is checked.
+3. `features/intake` validates fields and per-file size/MIME/magic bytes, then builds
+   sources.
 4. `services/incidents/create-incident` calls `IncidentExtractor`.
 5. Gemini adapter sends system instruction + wrapped input + JSON Schema; timeout 30 s;
    one retry on 429/5xx; no retry on 400.
@@ -176,7 +178,7 @@ No model call happens on GET. No side effect happens during creation.
 | Quote grounding (text) | Normalize whitespace/quotes; evidence excerpt length 8-300; must be substring of cited source text | Found -> PARTIALLY_VERIFIED, else UNVERIFIED |
 | Media evidence | Cannot be mechanically checked in MVP | UNVERIFIED, with description retained |
 | Device location | Self-reported by browser | PARTIALLY_VERIFIED only if lat/lng valid and place text matches? No: UNVERIFIED, source retained |
-| Conflict | Two or more distinct normalized values for the same field | All become CONFLICTING |
+| Conflict | Two or more distinct normalized values for the same field | All become CONFLICTING; operator selects a value with a reason, while other source values remain as NOT_SELECTED |
 | Missing required field | hazard/location absent after extraction | Add `UNKNOWN` fact, plan flags it |
 | Operator confirmation | Authenticated operator + non-empty reason | VERIFIED, source `operator:<id>`, audited |
 | Model confidence | Never used to raise status | Stored separately, max `PARTIALLY_VERIFIED` |
@@ -253,8 +255,10 @@ is lost on restart" notice. A durable repository is out of scope.
 - CSRF: hidden field must equal the `csrf` claim in the session; checked on every
   mutating route. Origin/Host check as a second gate.
 - Rate limit: fixed-window per IP + route in memory.
-- Upload: max image 8 MB, audio 20 MB, total 28 MB; allowed MIME list; magic-byte
-  check; reject SVG/HTML/archives; no filename trust.
+- Upload: max image 8 MB, audio 20 MB, and multipart body about 28 MB plus bounded
+  form overhead; reject missing/invalid/oversized `Content-Length` before parsing.
+  Per-file allowed MIME and magic-byte checks still apply after parsing; reject
+  SVG/HTML/archives; no filename trust.
 - Headers: CSP (`default-src 'self'`, no `unsafe-eval`, no third-party scripts),
   HSTS, nosniff, frame-ancestors none, referrer-policy, permissions-policy.
 - Output: React text nodes only; no `dangerouslySetInnerHTML` anywhere.
@@ -276,10 +280,11 @@ is lost on restart" notice. A durable repository is out of scope.
   audit chain, session/CSRF, redaction.
 - Integration: create-incident service with a fake extractor (success, invalid JSON,
   safety block, timeout); approve/execute/cancel; idempotency.
-- Security: injection fixtures, unauthenticated access, CSRF mismatch, upload abuse,
+- Security: 10 injection fixtures, unauthenticated access, CSRF mismatch, upload abuse,
   illegal transitions, XSS escape on rendered markup.
 - Accessibility: render pages to static markup with `react-dom/server`, assert
-  landmarks/labels/status roles and escaped content.
+  landmarks/labels/status roles and escaped content, and run axe checks for serious
+  and critical violations.
 - E2E: optional Playwright smoke; not required to claim MVP if not run.
 - CI: Node 22, `npm ci`, typecheck, lint, test with coverage gates, build, `npm audit
   --audit-level=high`, secret scan. No deploy step in MVP.

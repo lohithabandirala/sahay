@@ -1,4 +1,4 @@
-import { createAuditEvent, GENESIS_HASH } from "@/domain/audit";
+import { createAuditEvent, GENESIS_HASH } from "./audit-chain";
 import type { AuditEvent, Incident } from "@/domain/types";
 import { readConfig } from "./config";
 

@@ -66,9 +66,17 @@ function buildParts(input: ExtractionInput): Part[] {
     });
   }
   if (input.location) {
+    const locationDetails = [
+      input.location.latitude !== undefined && input.location.longitude !== undefined
+        ? `${input.location.latitude}, ${input.location.longitude}`
+        : undefined,
+      input.location.placeName,
+    ]
+      .filter((part): part is string => Boolean(part))
+      .join(" — ");
     parts.push({
       type: "text",
-      text: `DEVICE LOCATION (source id "device-location"): ${input.location.latitude}, ${input.location.longitude}`,
+      text: `REPORTED LOCATION (source id "device-location"): ${locationDetails}`,
     });
   }
   return parts;

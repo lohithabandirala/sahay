@@ -1,4 +1,4 @@
-import { distinctNormalized, excerptGrounded } from "@/utils/text";
+import { distinctNormalized, excerptGrounded } from "./evidence";
 import type { Fact, FactField, Source, VerificationStatus } from "./types";
 
 /**
@@ -75,6 +75,8 @@ export function statusLabel(status: VerificationStatus): string {
       return "Partly verified: quote found in source";
     case "CONFLICTING":
       return "Conflicting sources";
+    case "NOT_SELECTED":
+      return "Not selected by operator";
     case "UNKNOWN":
       return "Not known";
     default:

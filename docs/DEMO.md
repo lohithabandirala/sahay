@@ -20,9 +20,10 @@ not contact responders, send a message, or store uploaded media.
    evidence excerpt, uncertainty, and verification status. A quoted text excerpt can
    be marked partially verified by the code; this means the quote is grounded in the
    submitted text, not that the claim is objectively true.
-3. Add or select a second source with a different synthetic casualty count. The review
-   should retain both values and show a conflict; it must not average or silently
-   discard either claim.
+3. Add or select a second source with a different synthetic count. The review should
+   retain both values and show a conflict; it must not average or silently discard
+   either claim. Resolve it by selecting one value and entering a reason; the other
+   value remains in the record as not selected.
 4. Review the response plan. Confirm that unknown or unverified location prompts a
    location check and that medical reports do not produce diagnosis or treatment
    instructions.

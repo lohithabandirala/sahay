@@ -20,9 +20,17 @@ export async function POST(
     factId,
     gate.session.sub,
     formString(form, "reason"),
+    formString(form, "resolveConflict") === "true",
   );
   const url = new URL(`/incidents/${id}`, request.url);
   if (!result.ok) url.searchParams.set("error", result.message);
-  else url.searchParams.set("ok", "Fact confirmed by operator.");
+  else {
+    url.searchParams.set(
+      "ok",
+      result.resolvedConflict
+        ? "Conflicting values reconciled by the operator. Both source values remain in the record."
+        : "Fact confirmed by operator.",
+    );
+  }
   return NextResponse.redirect(url, 303);
 }

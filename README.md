@@ -11,7 +11,7 @@ messages. Action execution is explicitly simulated.
 
 ## Start locally
 
-Requires Node.js 22 or newer.
+Requires Node.js 22.22.2 or newer.
 
 ```sh
 npm ci

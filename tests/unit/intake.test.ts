@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { MAX_IMAGE_BYTES } from "@/domain/extraction";
 import {
   IntakeError,
+  intakeRequestError,
+  MAX_INTAKE_BODY_BYTES,
   parseIntake,
   sniffAudioMime,
   sniffImageMime,
@@ -27,6 +29,16 @@ const WAV = [...RIFF, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45];
 const OGG = [0x4f, 0x67, 0x67, 0x53, 0, 0, 0, 0];
 const WEBM = [0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0];
 const M4A = [0, 0, 0, 0, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20];
+
+describe("multipart request size gate", () => {
+  it("requires a valid content length and rejects oversized bodies", () => {
+    expect(intakeRequestError(null)?.status).toBe(411);
+    expect(intakeRequestError("unknown")?.status).toBe(400);
+    expect(intakeRequestError(String(Number.MAX_SAFE_INTEGER + 1))?.status).toBe(400);
+    expect(intakeRequestError(String(MAX_INTAKE_BODY_BYTES))).toBeNull();
+    expect(intakeRequestError(String(MAX_INTAKE_BODY_BYTES + 1))?.status).toBe(413);
+  });
+});
 
 describe("media sniffing by magic bytes", () => {
   it("recognises supported images", () => {
@@ -89,6 +101,13 @@ describe("intake validation", () => {
       longitude: 77.5946,
       placeName: "Ward 4",
     });
+  });
+
+  it("keeps a manual place name when device coordinates are unavailable", async () => {
+    const parsed = await parseIntake(
+      formWith({ text: TEXT, placeName: "Ward 4, near the river" }),
+    );
+    expect(parsed.location).toEqual({ placeName: "Ward 4, near the river" });
   });
 
   it("rejects a half-supplied coordinate or an out-of-range value", async () => {

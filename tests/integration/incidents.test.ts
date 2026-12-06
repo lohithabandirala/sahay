@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { verifyAuditChain } from "@/domain/audit";
+import { verifyAuditChain } from "@/infrastructure/audit-chain";
 import {
   ExtractionError,
   type ExtractionInput,
@@ -246,6 +246,79 @@ describe("confirmFact", () => {
     const result = confirmFact(incident.id, placeholder.id, "operator", "checked");
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.status).toBe(400);
+  });
+
+  it("resolves a conflict while preserving the unselected source value", async () => {
+    const incident = await createIncident(
+      { text: `${FLOOD_TEXT} Another caller reports 12 people.` },
+      {
+        extractor: stubWith(
+          floodExtraction({
+            facts: [
+              {
+                field: "location",
+                value: "near the bus stand",
+                sourceId: "report-text",
+                evidenceExcerpt: "Water is rising near the bus stand.",
+                uncertainty: "MEDIUM",
+              },
+              {
+                field: "people_at_risk",
+                value: "20 people",
+                sourceId: "report-text",
+                evidenceExcerpt: "About 20 people are on the roof.",
+                uncertainty: "MEDIUM",
+              },
+              {
+                field: "people_at_risk",
+                value: "12 people",
+                sourceId: "report-text",
+                evidenceExcerpt: "Another caller reports 12 people.",
+                uncertainty: "MEDIUM",
+              },
+            ],
+          }),
+        ),
+      },
+    );
+    const people = incident.facts.filter((fact) => fact.field === "people_at_risk");
+    expect(people).toHaveLength(2);
+    const chosen = people[0];
+    const unselected = people[1];
+    if (!chosen || !unselected) throw new Error("expected two conflicting facts");
+    expect(chosen.status).toBe("CONFLICTING");
+
+    const blocked = confirmFact(incident.id, chosen.id, "operator", "checked both sources");
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) expect(blocked.status).toBe(400);
+
+    const result = confirmFact(
+      incident.id,
+      chosen.id,
+      "operator",
+      "called the reporter and checked both sources",
+      true,
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.resolvedConflict).toBe(true);
+    expect(result.incident.facts.find((fact) => fact.id === chosen.id)?.status).toBe(
+      "VERIFIED",
+    );
+    expect(result.incident.facts.find((fact) => fact.id === unselected.id)?.status).toBe(
+      "NOT_SELECTED",
+    );
+    expect(
+      result.incident.facts.filter((fact) => fact.field === "people_at_risk"),
+    ).toHaveLength(2);
+    expect(result.incident.plan?.steps.map((step) => step.id)).not.toContain(
+      "reconcile-conflicts",
+    );
+    const view = getIncidentView(incident.id);
+    expect(view?.audit.some((event) => event.event === "FACT_CONFLICT_RESOLVED")).toBe(
+      true,
+    );
+    expect(verifyAuditChain(view?.audit ?? [])).toBe(true);
   });
 });
 

@@ -17,8 +17,8 @@ export interface MediaInput {
 }
 
 export interface LocationInput {
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
   placeName?: string;
 }
 

@@ -1,9 +1,11 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import axe from "axe-core";
 import { IncidentView } from "@/components/IncidentView";
 import { LocationPicker } from "@/components/LocationPicker";
 import { IncidentStatusBadge } from "@/components/StatusBadge";
-import { verifyAuditChain } from "@/domain/audit";
+import { verifyAuditChain } from "@/infrastructure/audit-chain";
 import {
   ExtractionError,
   type ExtractionResult,
@@ -60,6 +62,19 @@ describe("rendered incident page", () => {
     });
     expect(markup).not.toContain('<script>alert("xss")');
     expect(markup).toContain("&lt;script&gt;");
+  });
+
+  it("has no serious or critical axe violations", async () => {
+    const markup = await renderIncident();
+    document.documentElement.lang = "en";
+    document.title = "Incident review | SAHAY";
+    document.body.innerHTML = markup;
+    const results = await axe.run(document);
+    expect(
+      results.violations.filter(
+        (violation) => violation.impact === "critical" || violation.impact === "serious",
+      ),
+    ).toEqual([]);
   });
 
   it("shows the approved-action execution control only after approval", async () => {

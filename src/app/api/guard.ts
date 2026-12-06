@@ -12,10 +12,7 @@ export function formString(form: FormData, name: string): string {
   return typeof value === "string" ? value : "";
 }
 
-export async function guard(
-  request: Request,
-  form: FormData | null,
-): Promise<GuardResult> {
+export async function guardSession(request: Request): Promise<GuardResult> {
   const session = await currentSession();
   if (!session) {
     return {
@@ -35,10 +32,14 @@ export async function guard(
       ),
     };
   }
-  const provided = form
-    ? form.get("csrf")
-    : request.headers.get("x-sahay-csrf");
-  if (!csrfMatches(session.csrf, typeof provided === "string" ? provided : null)) {
+  return { ok: true, session };
+}
+
+export function guardCsrf(
+  session: SessionPayload,
+  provided: string | null,
+): GuardResult {
+  if (!csrfMatches(session.csrf, provided)) {
     return {
       ok: false,
       response: NextResponse.json(
@@ -48,4 +49,19 @@ export async function guard(
     };
   }
   return { ok: true, session };
+}
+
+export async function guard(
+  request: Request,
+  form: FormData | null,
+): Promise<GuardResult> {
+  const sessionGate = await guardSession(request);
+  if (!sessionGate.ok) return sessionGate;
+  const provided = form
+    ? form.get("csrf")
+    : request.headers.get("x-sahay-csrf");
+  return guardCsrf(
+    sessionGate.session,
+    typeof provided === "string" ? provided : null,
+  );
 }

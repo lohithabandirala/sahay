@@ -49,7 +49,9 @@ export function FactList({
                   <p className="mt-2 text-xs text-amber-800">
                     Added because the report did not state this. It cannot be confirmed.
                   </p>
-                ) : fact.status !== "VERIFIED" ? (
+                ) : fact.status === "CONFLICTING" ||
+                  fact.status === "UNVERIFIED" ||
+                  fact.status === "PARTIALLY_VERIFIED" ? (
                   <form
                     method="post"
                     action={`/api/incidents/${incidentId}/facts/${fact.id}/confirm`}
@@ -62,7 +64,9 @@ export function FactList({
                         className="block text-xs font-medium text-slate-700"
                         htmlFor={`reason-${fact.id}`}
                       >
-                        Reason for confirming
+                        {fact.status === "CONFLICTING"
+                          ? "Reason for reconciling this value"
+                          : "Reason for confirming"}
                       </label>
                       <input
                         id={`reason-${fact.id}`}
@@ -74,11 +78,16 @@ export function FactList({
                         placeholder="What did you check?"
                       />
                     </span>
+                    {fact.status === "CONFLICTING" ? (
+                      <input type="hidden" name="resolveConflict" value="true" />
+                    ) : null}
                     <button
                       type="submit"
                       className="rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700"
                     >
-                      Confirm by operator
+                      {fact.status === "CONFLICTING"
+                        ? "Keep this value and resolve conflict"
+                        : "Confirm by operator"}
                     </button>
                   </form>
                 ) : (

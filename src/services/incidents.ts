@@ -135,7 +135,7 @@ export function listIncidentViews(): Incident[] {
 }
 
 export type FactResult =
-  | { ok: true; incident: Incident }
+  | { ok: true; incident: Incident; resolvedConflict: boolean }
   | { ok: false; status: 400 | 404; message: string };
 
 export function confirmFact(
@@ -143,6 +143,7 @@ export function confirmFact(
   factId: string,
   actor: string,
   reason: string,
+  resolveConflict = false,
 ): FactResult {
   if (reason.trim().length < 3) {
     return { ok: false, status: 400, message: "A written reason is required." };
@@ -158,14 +159,42 @@ export function confirmFact(
       message: "This fact was added because nothing was reported; it cannot be confirmed.",
     };
   }
+  if (fact.status === "CONFLICTING" && !resolveConflict) {
+    return {
+      ok: false,
+      status: 400,
+      message: "Choose which conflicting value to keep before resolving this fact.",
+    };
+  }
+  if (resolveConflict && fact.status !== "CONFLICTING") {
+    return {
+      ok: false,
+      status: 400,
+      message: "Only a conflicting fact can be used to resolve a conflict.",
+    };
+  }
 
   const now = nowIso();
-  fact.status = "VERIFIED";
-  fact.verificationSource = `operator:${actor}`;
+  const resolvedConflict = resolveConflict;
+  if (resolvedConflict) {
+    for (const candidate of incident.facts) {
+      if (candidate.field !== fact.field || candidate.status !== "CONFLICTING") continue;
+      candidate.verificationSource = `operator:${actor}`;
+      if (candidate.id === fact.id) {
+        candidate.status = "VERIFIED";
+      } else {
+        candidate.status = "NOT_SELECTED";
+        candidate.note = "Not selected during operator reconciliation; original evidence is retained.";
+      }
+    }
+  } else {
+    fact.status = "VERIFIED";
+    fact.verificationSource = `operator:${actor}`;
+  }
   record({
     incidentId,
     actor,
-    event: "FACT_VERIFIED",
+    event: resolvedConflict ? "FACT_CONFLICT_RESOLVED" : "FACT_VERIFIED",
     factId,
     reason: reason.trim(),
     at: now,
@@ -179,7 +208,7 @@ export function confirmFact(
   incident.plan = plan;
   addDraftActions(incident, now);
   saveIncident(incident);
-  return { ok: true, incident };
+  return { ok: true, incident, resolvedConflict };
 }
 
 function addDraftActions(incident: Incident, at: string): void {

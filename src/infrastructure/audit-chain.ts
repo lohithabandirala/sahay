@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-import type { AuditEvent } from "./types";
+import type { AuditEvent } from "@/domain/types";
 
 export const GENESIS_HASH = "0".repeat(64);
 
 export type AuditInput = Omit<AuditEvent, "prevHash" | "hash">;
 
-export function hashAuditEvent(prevHash: string, event: AuditInput): string {
+function hashAuditEvent(prevHash: string, event: AuditInput): string {
   const payload = JSON.stringify([
     prevHash,
     event.id,
